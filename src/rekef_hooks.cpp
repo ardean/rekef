@@ -184,6 +184,7 @@ REX_HOOK_RAW(REKEF_MAIN_MENU_ACTION) {
 
 #if REKEF_TITLE_UPDATE == 2
 extern "C" void REKEF_ORIGINAL(REKEF_LETTERBOX_SETUP)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_OPTIONS_SCREEN_SETUP)(PPCContext& ctx, u8* base);
 extern "C" void REKEF_ORIGINAL(REKEF_GIANT_SELECT_INIT)(PPCContext& ctx, u8* base);
 extern "C" void REKEF_ORIGINAL(REKEF_GIANT_SELECT_SETUP)(PPCContext& ctx, u8* base);
 extern "C" void REKEF_GIANT_APPLY(PPCContext& ctx, u8* base);
@@ -199,6 +200,26 @@ REX_HOOK_RAW(REKEF_AVATAR_START) {
 
 REX_HOOK_RAW(REKEF_AVATAR_ASSETS) {
   ctx.r3.u64 = 0;
+}
+
+// The language dropdown reuses the options screen. Title Update 2's setup
+// looks up the sound row ("ssnd") and reads it with no null check. That row
+// is not in the language list, so choosing the language crashes. Help &
+// Options still has the row and keeps the stock setup.
+REX_HOOK_RAW(REKEF_OPTIONS_SCREEN_SETUP) {
+  const rex::u32 screen = ctx.r3.u32;
+  if (screen == 0 || REX_LOAD_U32(screen) == 0) {
+    return;
+  }
+  PPCContext saved = ctx;
+  ctx.r4.u64 = 0x73736E64u;  // ssnd
+  REX_CALL_INDIRECT_FUNC(REX_LOAD_U32(REX_LOAD_U32(screen) + 440));
+  const bool ok = ctx.r3.u32 != 0;
+  ctx = saved;
+  if (!ok) {
+    return;
+  }
+  REKEF_ORIGINAL(REKEF_OPTIONS_SCREEN_SETUP)(ctx, base);
 }
 
 // The cut-scene letterbox setup has no null checks. Some screens have a
