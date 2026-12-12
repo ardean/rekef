@@ -1,0 +1,63 @@
+#!/bin/sh
+# Start A Kingdom for Keflings. Language and the other choices live in
+# ~/.config/rekef/rekef.toml. In the game: Help & Options, the language row, then the dropdown.
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+bin="$root/out/build/linux-amd64/RelWithDebInfo/rekef"
+
+if [ ! -x "$bin" ]; then
+  echo "The game is not built yet." >&2
+  echo "From $root: cmake --build --preset linux-amd64-relwithdebinfo --target rekef" >&2
+  exit 1
+fi
+if [ ! -f "$root/assets/default.xex" ]; then
+  echo "The game files are missing (assets/default.xex)." >&2
+  exit 1
+fi
+if pgrep -x rekef >/dev/null 2>&1; then
+  echo "A Kingdom for Keflings is already running."
+  exit 0
+fi
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}/rekef
+user="$data/user"
+old_user="$root/out/build/linux-amd64/RelWithDebInfo/user"
+if [ ! -d "$user" ] && [ -d "$old_user" ]; then
+  mkdir -p "$data"
+  cp -a "$old_user" "$user"
+  echo "Copied saves from $old_user to $user."
+fi
+# The shader cache is not a save. It sits beside user/ so a copy of user/ is
+# only the saves and the profile.
+cache="$data/cache"
+if [ ! -d "$cache" ] && [ -d "$user/cache" ]; then
+  mv "$user/cache" "$cache"
+fi
+mkdir -p "$user" "$cache" "$data/backups"
+backup="$data/backups/saves-$(date +%F).tar.gz"
+if [ ! -f "$backup" ] && [ -n "$(ls -A "$user" 2>/dev/null)" ]; then
+  tar -czf "$backup.part" -C "$data" user && mv "$backup.part" "$backup"
+fi
+
+pad=
+for js in /dev/input/js*; do
+  [ -c "$js" ] || continue
+  name=$(cat "/sys/class/input/${js##*/}/device/name" 2>/dev/null || true)
+  case $name in
+    *[Mm]ouse*|*[Vv]irtual*) continue ;;
+  esac
+  pad=$js
+  break
+done
+
+export SDL_JOYSTICK_HIDAPI=0
+export SDL_JOYSTICK_LINUX_CLASSIC=1
+# Under Wayland the window may never report focus, and without focus the pad
+# reads neutral. Unfocused, the pad still drives the game.
+export REX_HID_BACKGROUND_INPUT=${REX_HID_BACKGROUND_INPUT:-true}
+if [ -n "$pad" ]; then
+  export SDL_JOYSTICK_DEVICE=$pad
+fi
+
+exec "$bin" --title.game_root="$root/assets" --app.user_root="$user" --app.cache_root="$cache"

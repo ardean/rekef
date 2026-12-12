@@ -1,0 +1,78 @@
+#!/bin/sh
+# Set up A Kingdom for Keflings from your own copy of the game.
+#
+#   ./setup [package]
+#
+# package is the XBLA package (an STFS file such as the 80EB5221... content
+# file) or a folder it was already extracted to. Without it, assets/ has to
+# hold the extracted game already. Safe to run again.
+#
+# Optional settings in ./local.env or the environment:
+#   REXSDK        ReXGlue 0.14.0 SDK (the folder with bin/rexglue)
+#   CC, CXX       compilers for CMake
+#   REKEF_CFLAGS  extra C and C++ flags (for example --gcc-install-dir=...)
+#   REKEF_DESKTOP 0 skips the app menu entry (for a copy another launcher starts)
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$root"
+[ -f local.env ] && . ./local.env
+
+build=out/build/linux-amd64
+bin=$build/RelWithDebInfo
+
+rexglue=
+if [ -n "${REXSDK:-}" ] && [ -x "$REXSDK/bin/rexglue" ]; then
+  rexglue=$REXSDK/bin/rexglue
+elif command -v rexglue >/dev/null 2>&1; then
+  rexglue=$(command -v rexglue)
+fi
+
+if [ $# -gt 0 ]; then
+  if [ -d "$1" ] && [ -f "$1/default.xex" ]; then
+    src=$1
+  else
+    [ -n "$rexglue" ] || { echo "rexglue not found. Set REXSDK." >&2; exit 1; }
+    src=$(mktemp -d)
+    trap 'rm -rf "$src"' EXIT
+    "$rexglue" vfs dump "$1" "$src"
+  fi
+  [ -f "$src/default.xex" ] || { echo "$1 does not hold the game (no default.xex)." >&2; exit 1; }
+  mkdir -p assets
+  cp -R "$src"/. assets/
+  rm -rf assets/.stock
+fi
+[ -f assets/default.xex ] || { echo "assets/default.xex is missing. Run ./setup <package>." >&2; exit 1; }
+
+if [ ! -f "$build/CMakeCache.txt" ]; then
+  set -- --preset linux-amd64
+  [ -n "${REXSDK:-}" ] && set -- "$@" -DCMAKE_PREFIX_PATH="$REXSDK"
+  [ -n "${CC:-}" ] && set -- "$@" -DCMAKE_C_COMPILER="$CC"
+  [ -n "${CXX:-}" ] && set -- "$@" -DCMAKE_CXX_COMPILER="$CXX"
+  [ -n "${REKEF_CFLAGS:-}" ] && set -- "$@" -DCMAKE_C_FLAGS="$REKEF_CFLAGS" -DCMAKE_CXX_FLAGS="$REKEF_CFLAGS"
+  cmake "$@"
+fi
+cmake --build --preset linux-amd64-relwithdebinfo --target rekef rekef-patch
+
+"$bin/rekef-patch" assets
+
+if [ "${REKEF_DESKTOP:-1}" = 0 ]; then
+  echo "Done. Start the game with $root/play."
+  exit 0
+fi
+
+apps=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+mkdir -p "$apps"
+cat > "$apps/rekef.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=A Kingdom for Keflings
+Comment=Play
+Exec=$root/play
+Icon=$root/assets/ach_castle.png
+Terminal=false
+Categories=Game;
+StartupNotify=true
+EOF
+
+echo "Done. Start the game with $root/play or from the app menu."

@@ -1,0 +1,17 @@
+# The Xbox 360 title. Not part of this repo.
+/assets/
+
+# Codegen and build output.
+/generated/
+/out/
+/build/
+/cmake-build-*/
+
+# A local unpack of the ReXGlue SDK.
+/.sdk/
+
+# Machine-specific build settings for ./setup.
+/local.env
+
+# Your copy of the XBLA package, for ./setup.
+/.package/
