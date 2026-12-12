@@ -184,7 +184,9 @@ REX_HOOK_RAW(REKEF_MAIN_MENU_ACTION) {
 
 #if REKEF_TITLE_UPDATE == 2
 extern "C" void REKEF_ORIGINAL(REKEF_LETTERBOX_SETUP)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_GIANT_SELECT_INIT)(PPCContext& ctx, u8* base);
 extern "C" void REKEF_ORIGINAL(REKEF_GIANT_SELECT_SETUP)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_GIANT_APPLY(PPCContext& ctx, u8* base);
 
 // Title Update 2 starts the Xbox LIVE avatar at boot (XAM ordinals 1500 and
 // up). The avatar comes from the console dashboard, which rekef does not have.
@@ -226,12 +228,52 @@ REX_HOOK_RAW(REKEF_LETTERBOX_SETUP) {
   REKEF_ORIGINAL(REKEF_LETTERBOX_SETUP)(ctx, base);
 }
 
-// Giant select offers the Xbox LIVE avatar when REKEF_AVATAR_READY is set.
-// rekef never has a real avatar, so clear that and leave the three stock
-// giants only.
+namespace {
+
+void PreferStockGiant(u8* base, rex::u32 screen) {
+  if (screen != 0) {
+    REX_STORE_U32(screen + REKEF_GIANT_INDEX_OFF, REKEF_GIANT_GRANT_INDEX);
+  }
+}
+
+}  // namespace
+
+// Stock init always opens on the avatar slot (index 4). That giant cannot be
+// selected without a real Xbox avatar, so A appears to do nothing. Start on
+// Grant instead.
+REX_HOOK_RAW(REKEF_GIANT_SELECT_INIT) {
+  const rex::u32 screen = ctx.r3.u32;
+  REKEF_ORIGINAL(REKEF_GIANT_SELECT_INIT)(ctx, base);
+  PreferStockGiant(base, screen);
+}
+
+// Clear the avatar object pointer so the preview stays empty, and keep the
+// selection on Grant if something put it back on the avatar slot.
 REX_HOOK_RAW(REKEF_GIANT_SELECT_SETUP) {
+  const rex::u32 screen = ctx.r3.u32;
   REX_STORE_U32(REKEF_AVATAR_READY, 0);
   REKEF_ORIGINAL(REKEF_GIANT_SELECT_SETUP)(ctx, base);
+  REX_STORE_U32(REKEF_AVATAR_READY, 0);
+  PreferStockGiant(base, screen);
+}
+
+// A on "You"/"Sie" runs this instead of a working confirm. Apply Grant and use
+// the same continue callback the avatar path ends with.
+REX_HOOK_RAW(REKEF_GIANT_AVATAR_ACTION) {
+  const rex::u32 screen = ctx.r3.u32;
+  PreferStockGiant(base, screen);
+  PPCContext saved = ctx;
+  ctx.r4.u64 = REKEF_GIANT_GRANT_INDEX;
+  REKEF_GIANT_APPLY(ctx, base);
+  const rex::u32 cont = REX_LOAD_U32(REKEF_GIANT_CONTINUE_SLOT);
+  if (cont != 0) {
+    const rex::u32 fn = REX_LOAD_U32(cont + 348);
+    if (fn != 0) {
+      ctx.r3.u64 = REKEF_GIANT_CONTINUE_SLOT;
+      REX_CALL_INDIRECT_FUNC(fn);
+    }
+  }
+  ctx = saved;
 }
 #endif
 

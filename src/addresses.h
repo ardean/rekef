@@ -19,12 +19,25 @@
 #define REKEF_AVATAR_START sub_820A0A60
 #define REKEF_AVATAR_ASSETS sub_820A03A0
 #define REKEF_LETTERBOX_SETUP sub_821B9AD0
+#define REKEF_GIANT_SELECT_INIT sub_821AA8A0
 #define REKEF_GIANT_SELECT_SETUP sub_821AE490
+#define REKEF_GIANT_APPLY sub_821A3488
+#define REKEF_GIANT_AVATAR_ACTION sub_821AA768
 #define REKEF_UI_ROOT 0x824DEBC4u
 #define REKEF_DLC_SCREEN_PATH 0x82085AF0u
 #define REKEF_DLC_SCREEN_ID 36u
-// Non-zero means the giant-select screen offers the Xbox LIVE avatar.
+// Guest pointer to the avatar object. Non-null makes giant select open on the
+// Xbox LIVE avatar slot (index 4), which cannot be selected without a dashboard
+// avatar. Cleared so the three stock giants are the ones that play.
 #define REKEF_AVATAR_READY 0x824DEBE0u
+// Current giant index on the giant-select screen (0 Grant, 1 Maia, 2 Trevor;
+// 4 is the broken avatar "You"/"Sie" slot).
+#define REKEF_GIANT_INDEX_OFF 10512u
+#define REKEF_GIANT_AVATAR_INDEX 4u
+#define REKEF_GIANT_GRANT_INDEX 0u
+// Continue callback used at the end of the avatar confirm path
+// (object at this slot, method at +348).
+#define REKEF_GIANT_CONTINUE_SLOT 0x824DF14Cu
 #else
 #define REKEF_MAIN_MENU_SETUP sub_8219DAF8
 #define REKEF_MAIN_MENU_ACTION sub_8219DC98
