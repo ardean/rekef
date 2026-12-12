@@ -1,11 +1,16 @@
 #!/bin/sh
 # Set up A Kingdom for Keflings from your own copy of the game.
 #
-#   ./setup [package]
+#   ./setup [package] [title-update]
 #
 # package is the XBLA package (an STFS file such as the 80EB5221... content
 # file) or a folder it was already extracted to. Without it, assets/ has to
 # hold the extracted game already. Safe to run again.
+#
+# title-update is Title Update 2's STFS package (or an extracted folder with
+# default.xexp). It replaces default.xex with the patched executable and puts
+# the update's block files in update/, which unlocks the DLC kingdom maps.
+# Only Title Update 2 is supported.
 #
 # Optional settings in ./local.env or the environment:
 #   REXSDK        ReXGlue 0.14.0 SDK (the folder with bin/rexglue)
@@ -28,30 +33,93 @@ elif command -v rexglue >/dev/null 2>&1; then
   rexglue=$(command -v rexglue)
 fi
 
+dump_vfs() {
+  [ -n "$rexglue" ] || { echo "rexglue not found. Set REXSDK." >&2; exit 1; }
+  src=$(mktemp -d)
+  trap 'rm -rf "$src"' EXIT
+  "$rexglue" vfs dump "$1" "$src"
+}
+
 if [ $# -gt 0 ]; then
   if [ -d "$1" ] && [ -f "$1/default.xex" ]; then
     src=$1
   else
-    [ -n "$rexglue" ] || { echo "rexglue not found. Set REXSDK." >&2; exit 1; }
-    src=$(mktemp -d)
-    trap 'rm -rf "$src"' EXIT
-    "$rexglue" vfs dump "$1" "$src"
+    dump_vfs "$1"
   fi
   [ -f "$src/default.xex" ] || { echo "$1 does not hold the game (no default.xex)." >&2; exit 1; }
   mkdir -p assets
+  # Keep a stock base for Title Update 2 before any patched xex overwrites it.
+  mkdir -p assets/.tu
+  if [ ! -f assets/.tu/base.xex ] || [ $# -eq 1 ]; then
+    cp -f "$src/default.xex" assets/.tu/base.xex
+  fi
   cp -R "$src"/. assets/
+  # Restore the stock base after the copy (src may already be a patched tree).
+  if [ -f assets/.tu/base.xex ]; then
+    cp -f assets/.tu/base.xex assets/default.xex
+  fi
   rm -rf assets/.stock
 fi
 [ -f assets/default.xex ] || { echo "assets/default.xex is missing. Run ./setup <package>." >&2; exit 1; }
 
-if [ ! -f "$build/CMakeCache.txt" ]; then
+tu=
+if [ $# -gt 1 ]; then
+  tu=$2
+elif [ -f update/fsxb2/blockfiles/Title_Update.blk.bz2 ] && [ -f assets/.tu/base.xex ]; then
+  # Re-run: keep the update already in place.
+  :
+fi
+
+cmake_configure() {
   set -- --preset linux-amd64
   [ -n "${REXSDK:-}" ] && set -- "$@" -DCMAKE_PREFIX_PATH="$REXSDK"
   [ -n "${CC:-}" ] && set -- "$@" -DCMAKE_C_COMPILER="$CC"
   [ -n "${CXX:-}" ] && set -- "$@" -DCMAKE_CXX_COMPILER="$CXX"
   [ -n "${REKEF_CFLAGS:-}" ] && set -- "$@" -DCMAKE_C_FLAGS="$REKEF_CFLAGS" -DCMAKE_CXX_FLAGS="$REKEF_CFLAGS"
   cmake "$@"
+}
+
+if [ ! -f "$build/CMakeCache.txt" ]; then
+  cmake_configure
 fi
+
+# Title Update 2 needs rekef-apply-tu before codegen. Build that tool first.
+cmake --build --preset linux-amd64-relwithdebinfo --target rekef-apply-tu rekef-patch
+
+if [ -n "$tu" ]; then
+  if [ -d "$tu" ] && [ -f "$tu/default.xexp" ]; then
+    tudir=$tu
+  else
+    [ -n "$rexglue" ] || { echo "rexglue not found. Set REXSDK." >&2; exit 1; }
+    tudir=$(mktemp -d)
+    trap 'rm -rf "$tudir"' EXIT
+    "$rexglue" vfs dump "$tu" "$tudir"
+  fi
+  [ -f "$tudir/default.xexp" ] || {
+    echo "$tu does not hold a title update (no default.xexp)." >&2
+    exit 1
+  }
+  [ -f "$tudir/fsxb2/blockfiles/Title_Update.blk.bz2" ] || {
+    echo "$tu is not Title Update 2 (no Title_Update.blk.bz2). Only TU2 is supported." >&2
+    exit 1
+  }
+  mkdir -p assets/.tu
+  if [ ! -f assets/.tu/base.xex ]; then
+    cp -f assets/default.xex assets/.tu/base.xex
+  fi
+  "$bin/rekef-apply-tu" assets/.tu/base.xex "$tudir/default.xexp" assets/default.xex
+  rm -rf update
+  mkdir -p update
+  cp -R "$tudir/fsxb2" update/
+  # Fonts in the update replace the stock ones; leave the rest of assets alone.
+  # CMake must see update/ for REKEF_TITLE_UPDATE=2.
+  rm -f "$build/CMakeCache.txt"
+  cmake_configure
+  cmake --build --preset linux-amd64-relwithdebinfo --target rekef-apply-tu rekef-patch
+fi
+
+# Codegen + game. When Title Update 2 is present this recompiles against the
+# patched executable.
 cmake --build --preset linux-amd64-relwithdebinfo --target rekef rekef-patch
 
 "$bin/rekef-patch" assets

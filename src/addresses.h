@@ -1,0 +1,43 @@
+// rekef - ReXGlue Recompiled Project
+//
+// Guest addresses the hooks use. Title Update 2 rebuilds default.xex, so every
+// function and global moves. CMake sets REKEF_TITLE_UPDATE=2 when assets/ holds
+// the update (see ./setup). The generated code only declares the functions of
+// the executable it was made from, so a mismatch fails the build.
+
+#pragma once
+
+#if REKEF_TITLE_UPDATE == 2
+#define REKEF_MAIN_MENU_SETUP sub_821BAD30
+#define REKEF_MAIN_MENU_ACTION sub_821BAF08
+#define REKEF_PAUSE_SETUP sub_821C0A40
+#define REKEF_OPTIONS_ACTION sub_821BDFD0
+#define REKEF_LIST_REMOVE sub_8210CBB8
+#define REKEF_ALLOC sub_82419670
+#define REKEF_SCREEN_INIT sub_821BDB78
+#define REKEF_CONFIRM sub_821AE160
+#define REKEF_AVATAR_START sub_820A0A60
+#define REKEF_AVATAR_ASSETS sub_820A03A0
+#define REKEF_LETTERBOX_SETUP sub_821B9AD0
+#define REKEF_GIANT_SELECT_SETUP sub_821AE490
+#define REKEF_UI_ROOT 0x824DEBC4u
+#define REKEF_DLC_SCREEN_PATH 0x82085AF0u
+#define REKEF_DLC_SCREEN_ID 36u
+// Non-zero means the giant-select screen offers the Xbox LIVE avatar.
+#define REKEF_AVATAR_READY 0x824DEBE0u
+#else
+#define REKEF_MAIN_MENU_SETUP sub_8219DAF8
+#define REKEF_MAIN_MENU_ACTION sub_8219DC98
+#define REKEF_PAUSE_SETUP sub_821A3060
+#define REKEF_OPTIONS_ACTION sub_821A0678
+#define REKEF_LIST_REMOVE sub_820F74F0
+#define REKEF_ALLOC sub_823F8538
+#define REKEF_SCREEN_INIT sub_821A0220
+#define REKEF_CONFIRM sub_82191A30
+#define REKEF_UI_ROOT 0x82483AC0u
+#define REKEF_DLC_SCREEN_PATH 0x8206E2B0u
+#define REKEF_DLC_SCREEN_ID 35u
+#endif
+
+#define REKEF_ORIGINAL_(name) __imp__##name
+#define REKEF_ORIGINAL(name) REKEF_ORIGINAL_(name)

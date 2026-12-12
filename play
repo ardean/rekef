@@ -63,4 +63,9 @@ if [ -n "$pad" ]; then
   export SDL_JOYSTICK_DEVICE=$pad
 fi
 
-exec "$bin" --title.game_root="$root/assets" --app.user_root="$user" --app.cache_root="$cache" --rekef.dlc_root="$dlc"
+set -- "$bin" --title.game_root="$root/assets"
+if [ -f "$root/update/fsxb2/blockfiles/Title_Update.blk.bz2" ]; then
+  set -- "$@" --title.update_root="$root/update"
+fi
+set -- "$@" --app.user_root="$user" --app.cache_root="$cache" --rekef.dlc_root="$dlc"
+exec "$@"

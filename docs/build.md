@@ -2,7 +2,7 @@
 
 ReXGlue 0.14.0. Codegen runs as part of the build and writes `generated/`. That tree is build output. Hooks belong in `src/rekef_hooks.cpp`. Menu file patches belong in `tools/rekef_patch.cpp`.
 
-`./setup` configures CMake once (only when `out/build/linux-amd64/CMakeCache.txt` is missing), builds `rekef` and `rekef-patch`, and runs the patch. For a code-only change:
+`./setup [package] [title-update-2]` configures CMake (again when Title Update 2 is applied, so the hooks see `REKEF_TITLE_UPDATE=2`), builds `rekef`, `rekef-patch` and `rekef-apply-tu`, and runs the patch. For a code-only change:
 
 ```sh
 cmake --build --preset linux-amd64-relwithdebinfo --target rekef

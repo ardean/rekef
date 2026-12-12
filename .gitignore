@@ -1,5 +1,7 @@
 # The Xbox 360 title. Not part of this repo.
 /assets/
+# Title Update 2's block files (from ./setup <package> <tu>).
+/update/
 
 # Codegen and build output.
 /generated/

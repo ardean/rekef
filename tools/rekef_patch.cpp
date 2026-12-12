@@ -400,9 +400,11 @@ struct Row {
   const char* label;   // string id from kTexts
 };
 
+// Not "sond": Help & Options removes that widget while a game is running, so
+// Español would vanish from the in-game language dropdown.
 constexpr Row kRows[] = {
     {"ENGL", "htop", "STR_SCROLL_UP_DOWN"}, {"DEUT", "cont", "STR_COULDNT_OPEN"},
-    {"FRAN", "audi", "STR_COULDNT_READ"},   {"SPAN", "sond", "STR_CANCELING"},
+    {"FRAN", "audi", "STR_COULDNT_READ"},   {"SPAN", "span", "STR_CANCELING"},
     {"ITAL", "dlct", "STR_LOAD_GAME_COL1"}, {"JAPN", "cred", "STR_TECH_LEVEL"},
     {"KORE", "kore", "STR_JOIN_GAME_COL1"}, {"CHIN", "chin", "STR_WORKSHOP_TITLE"},
 };

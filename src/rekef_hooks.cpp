@@ -13,21 +13,22 @@
 #include <rex/ppc/hook.h>
 #include <rex/settings_registry.h>
 
+#include "addresses.h"
 #include "settings_menu.h"
 
-extern "C" void __imp__sub_821A0678(PPCContext& ctx, u8* base);
-extern "C" void __imp__sub_821A3060(PPCContext& ctx, u8* base);
-extern "C" void __imp__sub_8219DC98(PPCContext& ctx, u8* base);
-extern "C" void __imp__sub_8219DAF8(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_OPTIONS_ACTION)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_PAUSE_SETUP)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_MAIN_MENU_ACTION)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_MAIN_MENU_SETUP)(PPCContext& ctx, u8* base);
 
-// Main menu, full game: the stock code scans for DLC (sub_82103DB8), then
-// relabels the extc button to Download Content and enables it. Its action ends
-// in the marketplace, so the button is switched off after the stock code runs.
+// Main menu, full game: the stock code scans for DLC, then relabels the extc
+// button to Download Content and enables it. Its action ends in the
+// marketplace, so the button is switched off after the stock code runs.
 // Leaderboards and Achievements need Xbox Live and are switched off too.
 // scr_main.slb puts all three below Quit.
-REX_HOOK_RAW(sub_8219DAF8) {
+REX_HOOK_RAW(REKEF_MAIN_MENU_SETUP) {
   const rex::u32 screen = ctx.r3.u32;
-  __imp__sub_8219DAF8(ctx, base);
+  REKEF_ORIGINAL(REKEF_MAIN_MENU_SETUP)(ctx, base);
   PPCContext saved = ctx;
   for (const rex::u32 name : {0x65787463u /* extc */, 0x6c656164u /* lead */, 0x61636869u /* achi */}) {
     ctx.r3.u64 = screen;
@@ -46,11 +47,11 @@ REX_HOOK_RAW(sub_8219DAF8) {
 // Pause menu: the stock code takes Unlock out of the button list in the full
 // game; in the trial it stays and asks whether the player owns the game (see
 // the marketplace hook). Leaderboards and Achievements need Xbox Live and go
-// the same way as Unlock. sub_820F74F0 does nothing for a button that is no
-// longer in the list.
-REX_HOOK_RAW(sub_821A3060) {
+// the same way as Unlock. REKEF_LIST_REMOVE does nothing for a button that is
+// no longer in the list.
+REX_HOOK_RAW(REKEF_PAUSE_SETUP) {
   const rex::u32 screen = ctx.r3.u32;
-  __imp__sub_821A3060(ctx, base);
+  REKEF_ORIGINAL(REKEF_PAUSE_SETUP)(ctx, base);
   PPCContext saved = ctx;
   for (const rex::u32 name : {0x6c656164u /* lead */, 0x61636865u /* ache */}) {
     ctx.r3.u64 = screen;
@@ -59,7 +60,7 @@ REX_HOOK_RAW(sub_821A3060) {
     if (ctx.r3.u32 != 0) {
       ctx.r4.u64 = ctx.r3.u64;
       ctx.r3.u64 = REX_LOAD_U32(screen + 10504);
-      sub_820F74F0(ctx, base);
+      REKEF_LIST_REMOVE(ctx, base);
     }
   }
   ctx = saved;
@@ -93,7 +94,7 @@ void OpenLanguageDropdown(PPCContext& ctx, u8* base) {
   PPCContext saved = ctx;
   const rex::u32 parent = saved.r3.u32;
   ctx.r3.s64 = 10504;
-  sub_823F8538(ctx, base);
+  REKEF_ALLOC(ctx, base);
   const rex::u32 screen = ctx.r3.u32;
   if (screen == 0) {
     ctx = saved;
@@ -101,12 +102,12 @@ void OpenLanguageDropdown(PPCContext& ctx, u8* base) {
   }
   ctx.r3.u64 = screen;
   ctx.r4.s64 = 0;
-  sub_821A0220(ctx, base);
+  REKEF_SCREEN_INIT(ctx, base);
 
-  constexpr rex::u32 kRootSlot = 0x82483AC0;
-  constexpr rex::u32 kScriptPath = 0x8206E2B0;
-  // The id the stock DLC screen used here. 38 belongs to another screen.
-  constexpr rex::u32 kScreenId = 35;
+  constexpr rex::u32 kRootSlot = REKEF_UI_ROOT;
+  constexpr rex::u32 kScriptPath = REKEF_DLC_SCREEN_PATH;
+  // The id the stock DLC screen used here. The next ids belong to other screens.
+  constexpr rex::u32 kScreenId = REKEF_DLC_SCREEN_ID;
   const rex::u32 widget = parent - 112;
   const rex::u32 widget_vt = REX_LOAD_U32(widget);
   ctx.r3.u64 = widget;
@@ -154,7 +155,7 @@ rex::u32 LanguageId(const char* tag) {
 
 // Help & Options, the language row. A opens the dropdown. A on a language
 // writes it and starts the game again. B closes the dropdown.
-REX_HOOK_RAW(sub_821A0678) {
+REX_HOOK_RAW(REKEF_OPTIONS_ACTION) {
   constexpr rex::u32 kOpenScreen = 1051;
   if (ctx.r4.u32 == kOpenScreen && ctx.r5.u32 != 0) {
     const char* tag = reinterpret_cast<const char*>(base + ctx.r5.u32);
@@ -170,16 +171,69 @@ REX_HOOK_RAW(sub_821A0678) {
       return;
     }
   }
-  __imp__sub_821A0678(ctx, base);
+  REKEF_ORIGINAL(REKEF_OPTIONS_ACTION)(ctx, base);
 }
 
 // Main-menu actions. Quit (formerly Return to Arcade) reaches the
 // marketplace from here and has to leave the game.
-REX_HOOK_RAW(sub_8219DC98) {
+REX_HOOK_RAW(REKEF_MAIN_MENU_ACTION) {
   g_main_menu_action = true;
-  __imp__sub_8219DC98(ctx, base);
+  REKEF_ORIGINAL(REKEF_MAIN_MENU_ACTION)(ctx, base);
   g_main_menu_action = false;
 }
+
+#if REKEF_TITLE_UPDATE == 2
+extern "C" void REKEF_ORIGINAL(REKEF_LETTERBOX_SETUP)(PPCContext& ctx, u8* base);
+extern "C" void REKEF_ORIGINAL(REKEF_GIANT_SELECT_SETUP)(PPCContext& ctx, u8* base);
+
+// Title Update 2 starts the Xbox LIVE avatar at boot (XAM ordinals 1500 and
+// up). The avatar comes from the console dashboard, which rekef does not have.
+// On a failed start the game says a system update is needed and launches the
+// dashboard. Here the start reports success and leaves the avatar manager's
+// ready flag (+120) clear, so the game runs without the avatar giant.
+REX_HOOK_RAW(REKEF_AVATAR_START) {
+  ctx.r3.u64 = 0;
+}
+
+REX_HOOK_RAW(REKEF_AVATAR_ASSETS) {
+  ctx.r3.u64 = 0;
+}
+
+// The cut-scene letterbox setup has no null checks. Some screens have a
+// container named cntr without the letterbox children; the stock code then
+// reads a null widget and crashes. Skip when the letterbox widgets are absent.
+REX_HOOK_RAW(REKEF_LETTERBOX_SETUP) {
+  const rex::u32 screen = ctx.r3.u32;
+  if (screen == 0 || REX_LOAD_U32(screen) == 0) {
+    return;
+  }
+  PPCContext saved = ctx;
+  ctx.r4.u64 = 0x636e7472u;  // cntr
+  REX_CALL_INDIRECT_FUNC(REX_LOAD_U32(REX_LOAD_U32(screen) + 440));
+  const rex::u32 cntr = ctx.r3.u32;
+  if (cntr == 0 || REX_LOAD_U32(cntr) == 0) {
+    ctx = saved;
+    return;
+  }
+  ctx.r3.u64 = cntr;
+  ctx.r4.u64 = 0x74626964u;  // tbid
+  REX_CALL_INDIRECT_FUNC(REX_LOAD_U32(REX_LOAD_U32(cntr) + 440));
+  const bool ok = ctx.r3.u32 != 0;
+  ctx = saved;
+  if (!ok) {
+    return;
+  }
+  REKEF_ORIGINAL(REKEF_LETTERBOX_SETUP)(ctx, base);
+}
+
+// Giant select offers the Xbox LIVE avatar when REKEF_AVATAR_READY is set.
+// rekef never has a real avatar, so clear that and leave the three stock
+// giants only.
+REX_HOOK_RAW(REKEF_GIANT_SELECT_SETUP) {
+  REX_STORE_U32(REKEF_AVATAR_READY, 0);
+  REKEF_ORIGINAL(REKEF_GIANT_SELECT_SETUP)(ctx, base);
+}
+#endif
 
 // Every marketplace call ends here. In the trial, Unlock Full Game (pause
 // menu, end of the trial) asks for this title's own offer: rekef has no
@@ -194,9 +248,9 @@ REX_HOOK_RAW(__imp__XamShowMarketplaceUI) {
     rex::kernel::GetCurrent().GetTitleExit().ExitTitle(rex::kernel::TitleExitReason::kHardExit);
     return;
   }
-  // sub_82191A30(text id, buttons, 0, 0) is the game's Yes/No dialog. It
-  // returns once the player answers; 910 is Yes. The id string lives on the
-  // guest stack for that call.
+  // REKEF_CONFIRM(text id, buttons, 0, 0) is the game's Yes/No dialog. It
+  // returns once the player answers; 910 is Yes. Title Update 2 adds a fifth
+  // argument, 0 here. The id string lives on the guest stack for that call.
   constexpr char kText[] = "STR_PURCHASE_TO_CONTINUE";
   constexpr rex::u32 kYes = 910;
   PPCContext saved = ctx;
@@ -207,7 +261,8 @@ REX_HOOK_RAW(__imp__XamShowMarketplaceUI) {
   ctx.r4.u64 = 1;
   ctx.r5.u64 = 0;
   ctx.r6.u64 = 0;
-  sub_82191A30(ctx, base);
+  ctx.r7.u64 = 0;
+  REKEF_CONFIRM(ctx, base);
   const bool yes = ctx.r3.u32 == kYes;
   ctx = saved;
   ctx.r3.u64 = 0;
