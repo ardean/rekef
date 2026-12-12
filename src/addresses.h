@@ -23,13 +23,13 @@
 #define REKEF_GIANT_SELECT_SETUP sub_821AE490
 #define REKEF_GIANT_APPLY sub_821A3488
 #define REKEF_GIANT_AVATAR_ACTION sub_821AA768
+#define REKEF_MATCH_SCREEN_INIT sub_821C99A0
+// Pointer to the avatar object. Its child at +124 is the widget the match
+// screen reads; rekef has no dashboard avatar, so that child stays null.
+#define REKEF_AVATAR_OBJECT 0x824DEBE0u
 #define REKEF_UI_ROOT 0x824DEBC4u
 #define REKEF_DLC_SCREEN_PATH 0x82085AF0u
 #define REKEF_DLC_SCREEN_ID 36u
-// Guest pointer to the avatar object. Non-null makes giant select open on the
-// Xbox LIVE avatar slot (index 4), which cannot be selected without a dashboard
-// avatar. Cleared so the three stock giants are the ones that play.
-#define REKEF_AVATAR_READY 0x824DEBE0u
 // Current giant index on the giant-select screen (0 Grant, 1 Maia, 2 Trevor;
 // 4 is the broken avatar "You"/"Sie" slot).
 #define REKEF_GIANT_INDEX_OFF 10512u
@@ -47,6 +47,9 @@
 #define REKEF_ALLOC sub_823F8538
 #define REKEF_SCREEN_INIT sub_821A0220
 #define REKEF_CONFIRM sub_82191A30
+#define REKEF_MATCH_SCREEN_INIT sub_821AB360
+// Same slot as Title Update 2's avatar object, before the update moved it.
+#define REKEF_AVATAR_OBJECT 0x82483AD8u
 #define REKEF_UI_ROOT 0x82483AC0u
 #define REKEF_DLC_SCREEN_PATH 0x8206E2B0u
 #define REKEF_DLC_SCREEN_ID 35u

@@ -247,13 +247,12 @@ REX_HOOK_RAW(REKEF_GIANT_SELECT_INIT) {
   PreferStockGiant(base, screen);
 }
 
-// Clear the avatar object pointer so the preview stays empty, and keep the
-// selection on Grant if something put it back on the avatar slot.
+// Keep the selection on Grant if something put it back on the avatar slot.
+// The avatar object itself stays: the match screen reads a child of it, and
+// clearing the object crashes when play starts.
 REX_HOOK_RAW(REKEF_GIANT_SELECT_SETUP) {
   const rex::u32 screen = ctx.r3.u32;
-  REX_STORE_U32(REKEF_AVATAR_READY, 0);
   REKEF_ORIGINAL(REKEF_GIANT_SELECT_SETUP)(ctx, base);
-  REX_STORE_U32(REKEF_AVATAR_READY, 0);
   PreferStockGiant(base, screen);
 }
 
@@ -276,6 +275,43 @@ REX_HOOK_RAW(REKEF_GIANT_AVATAR_ACTION) {
   ctx = saved;
 }
 #endif
+
+namespace {
+
+// The match screen reads byte +10460 of the avatar child at +124, and only the
+// store just above that read checks for null. Without a dashboard avatar the
+// child is missing and the read crashes as play starts. A stand-in whose byte
+// is 1 takes the path that skips the missing "Actc" widget.
+rex::u32 AvatarStandIn(u8* base) {
+  const rex::u32 parent = REX_LOAD_U32(REKEF_AVATAR_OBJECT);
+  if (parent == 0 || REX_LOAD_U32(parent + 124) != 0) {
+    return 0;
+  }
+  constexpr rex::u32 kSize = 10600;
+  PPCContext alloc = {};
+  alloc.r3.u64 = kSize;
+  REKEF_ALLOC(alloc, base);
+  const rex::u32 block = alloc.r3.u32;
+  if (block == 0) {
+    return 0;
+  }
+  std::memset(base + block, 0, kSize);
+  base[block + 10460] = 1;
+  REX_STORE_U32(parent + 124, block);
+  return parent;
+}
+
+}  // namespace
+
+extern "C" void REKEF_ORIGINAL(REKEF_MATCH_SCREEN_INIT)(PPCContext& ctx, u8* base);
+
+REX_HOOK_RAW(REKEF_MATCH_SCREEN_INIT) {
+  const rex::u32 parent = AvatarStandIn(base);
+  REKEF_ORIGINAL(REKEF_MATCH_SCREEN_INIT)(ctx, base);
+  if (parent != 0) {
+    REX_STORE_U32(parent + 124, 0);
+  }
+}
 
 // Every marketplace call ends here. In the trial, Unlock Full Game (pause
 // menu, end of the trial) asks for this title's own offer: rekef has no

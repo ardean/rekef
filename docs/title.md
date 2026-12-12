@@ -23,7 +23,7 @@ The DLC maps need Title Update 2's code and `Title_Update.blk` (map select, DLC 
 
 `tools/rekef_apply_tu.cpp` applies the update's `default.xexp` to the stock `default.xex` and writes a plain XEX into `assets/`. The update's `fsxb2/blockfiles/` go in `update/`. `./play` passes `--title.update_root` when that folder is present. CMake sets `REKEF_TITLE_UPDATE=2` from `update/…/Title_Update.blk.bz2`, and `src/addresses.h` holds the guest addresses for that executable.
 
-The update starts the Xbox LIVE avatar at boot. rekef has no dashboard avatar, so the hooks report a quiet success and skip letterbox setup when the letterbox widgets are missing. Giant select opens on Grant (not the empty "You" / "Sie" avatar slot). A on that slot still applies Grant. The three stock giants are the ones that play.
+The update starts the Xbox LIVE avatar at boot. rekef has no dashboard avatar, so the hooks report a quiet success and skip letterbox setup when the letterbox widgets are missing. Giant select opens on Grant (not the empty "You" / "Sie" avatar slot). A on that slot still applies Grant. The match screen's missing avatar widget is skipped, so starting a kingdom does not crash. The three stock giants are the ones that play.
 
 `default.xex` is XEX2, encryption normal, compression basic. Reading it as a flat file will not find strings. Decode it with the SDK (`IFileSystemFactory::ParseXEX` then `Decode`). Image base `0x82000000`. Guest address = file offset + base. A throwaway decoder needs `-DREX_PHYSICAL_OFFSET_IN_CODE=0` and the same `--gcc-install-dir` as the game. See [build.md](build.md).
 
