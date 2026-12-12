@@ -294,6 +294,9 @@ constexpr Text kTexts[] = {
       "Did you buy the full game? Yes restarts it unlocked."}},
     {"STR_EXIT_TO_ARCADE", {"Quit", "Salir", "Quitter", "Beenden", "Esci", nullptr, nullptr, nullptr}},
     {"STR_OPT_DLC", {"Language", "Idioma", "Langue", "Sprache", "Lingua", "語言", "言語", "언어"}},
+    // The options script labels the sound row with this id. The stock string
+    // table never had it, so the row drew the raw id.
+    {"STR_OPT_SOUND", {"Sound", "Sonido", "Son", "Ton", "Suono", "音效", "サウンド", "사운드"}},
     {"STR_SURE_QUIT", {"Language", "Idioma", "Langue", "Sprache", "Lingua", "語言", "言語", "언어"}},
     {"STR_SCROLL_UP_DOWN", {"English", "English", "English", "English", "English", "English", "English", "English"}},
     {"STR_COULDNT_OPEN", {"Deutsch", "Deutsch", "Deutsch", "Deutsch", "Deutsch", "Deutsch", "Deutsch", "Deutsch"}},
@@ -329,6 +332,53 @@ std::u16string Utf16(std::string_view s) {
     for (int k = 1; k < n; ++k) cp = cp << 6 | (s[i + k] & 0x3f);
     out += char16_t(cp);
     i += n;
+  }
+  return out;
+}
+
+// The sound row's id is not in the stock table. Append one row: nine new
+// offsets, and every old offset moves by those 36 bytes.
+Bytes EnsureString(Bytes bst, const Text& text) {
+  Check(Get32(bst, 0) == 0x00010003, "code_strings.bst header changed");
+  const std::uint32_t strings = Get32(bst, 4);
+  const std::uint32_t slots = Get32(bst, 8);
+  Check(Get32(bst, 12) == kColumns && slots == strings * kColumns, "code_strings.bst layout changed");
+  constexpr std::size_t kTable = 0x24;
+  const std::u16string id = Utf16(text.id);
+  for (std::uint32_t r = 0; r < strings; ++r) {
+    const std::uint32_t at = Get32(bst, kTable + 4 * r * kColumns);
+    std::u16string got;
+    for (std::uint32_t i = at;; i += 2) {
+      const char16_t c = char16_t(bst[i] << 8 | bst[i + 1]);
+      if (c == 0) break;
+      got += c;
+    }
+    if (got == id) return bst;
+  }
+
+  const std::uint32_t shift = 4 * kColumns;
+  Bytes out(bst.size() + shift);
+  std::copy(bst.begin(), bst.begin() + kTable, out.begin());
+  Put32(out, 4, strings + 1);
+  Put32(out, 8, slots + kColumns);
+  for (std::uint32_t i = 0; i < slots; ++i) Put32(out, kTable + 4 * i, Get32(bst, kTable + 4 * i) + shift);
+  std::copy(bst.begin() + kTable + 4 * slots, bst.end(), out.begin() + kTable + 4 * slots + shift);
+
+  std::uint32_t at = std::uint32_t(out.size());
+  std::vector<std::u16string> values;
+  values.push_back(id);
+  for (const char* slot : text.slots) values.push_back(Utf16(slot ? slot : ""));
+  Check(values.size() == kColumns, "string row is short");
+  for (std::uint32_t c = 0; c < kColumns; ++c) {
+    Put32(out, kTable + 4 * (slots + c), at);
+    for (char16_t ch : values[c]) {
+      out.push_back(std::uint8_t(ch >> 8));
+      out.push_back(std::uint8_t(ch));
+      at += 2;
+    }
+    out.push_back(0);
+    out.push_back(0);
+    at += 2;
   }
   return out;
 }
@@ -558,8 +608,9 @@ int main(int argc, char** argv) {
     Bytes init = LoadStock(assets, kInit);
     const Entry bst = Find(init, "general/code_strings.bst");
     Bytes strings = Extract(init, bst);
+    for (const Text& text : kTexts) strings = EnsureString(strings, text);
     PatchStrings(strings);
-    Overwrite(init, bst, strings);
+    Replace(init, bst, strings);
 
     Bytes game = Unpack(LoadStock(assets, kGame));
     const Entry options = Find(game, "gui/front_end/scr_options.slb");
