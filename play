@@ -34,7 +34,10 @@ cache="$data/cache"
 if [ ! -d "$cache" ] && [ -d "$user/cache" ]; then
   mv "$user/cache" "$cache"
 fi
-mkdir -p "$user" "$cache" "$data/backups"
+# DLC packages (STFS files) dropped here are installed on start; one taken out
+# is removed.
+dlc="$data/dlc"
+mkdir -p "$user" "$cache" "$dlc" "$data/backups"
 backup="$data/backups/saves-$(date +%F).tar.gz"
 if [ ! -f "$backup" ] && [ -n "$(ls -A "$user" 2>/dev/null)" ]; then
   tar -czf "$backup.part" -C "$data" user && mv "$backup.part" "$backup"
@@ -60,4 +63,4 @@ if [ -n "$pad" ]; then
   export SDL_JOYSTICK_DEVICE=$pad
 fi
 
-exec "$bin" --title.game_root="$root/assets" --app.user_root="$user" --app.cache_root="$cache"
+exec "$bin" --title.game_root="$root/assets" --app.user_root="$user" --app.cache_root="$cache" --rekef.dlc_root="$dlc"

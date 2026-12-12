@@ -18,14 +18,17 @@
 extern "C" void __imp__sub_821A0678(PPCContext& ctx, u8* base);
 extern "C" void __imp__sub_821A3060(PPCContext& ctx, u8* base);
 extern "C" void __imp__sub_8219DC98(PPCContext& ctx, u8* base);
+extern "C" void __imp__sub_8219DAF8(PPCContext& ctx, u8* base);
 
-// Main menu, full game: the stock code relabels the extc button to Download
-// Content and keeps it enabled. Its action ends in the marketplace, so the
-// button is switched off instead. Leaderboards and Achievements need Xbox
-// Live and are switched off too. scr_main.slb puts all three below Quit.
+// Main menu, full game: the stock code scans for DLC (sub_82103DB8), then
+// relabels the extc button to Download Content and enables it. Its action ends
+// in the marketplace, so the button is switched off after the stock code runs.
+// Leaderboards and Achievements need Xbox Live and are switched off too.
+// scr_main.slb puts all three below Quit.
 REX_HOOK_RAW(sub_8219DAF8) {
-  PPCContext saved = ctx;
   const rex::u32 screen = ctx.r3.u32;
+  __imp__sub_8219DAF8(ctx, base);
+  PPCContext saved = ctx;
   for (const rex::u32 name : {0x65787463u /* extc */, 0x6c656164u /* lead */, 0x61636869u /* achi */}) {
     ctx.r3.u64 = screen;
     ctx.r4.u64 = name;

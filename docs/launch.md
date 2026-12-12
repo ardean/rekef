@@ -29,7 +29,7 @@ The unlock check is `sub_821081A8` in `generated/default/rekef_recomp.60.cpp`. I
 
 ## Saves
 
-`./play` passes `--app.user_root=~/.local/share/rekef/user` and `--app.cache_root=~/.local/share/rekef/cache`. Saves (`B13EBABEBABEBABE/584108DB/…`) and the profile live in `user/`, the shader cache beside it, all outside the build tree. Another launcher can run the binary with the same folders through `REX_APP_USER_ROOT`, `REX_APP_CACHE_ROOT`, and `REX_TITLE_GAME_ROOT`, and run `./setup` with `REKEF_DESKTOP=0` so the app menu entry keeps pointing at this checkout. The SDK default was `out/build/linux-amd64/RelWithDebInfo/user`. On the first start, `./play` copies that folder over and leaves the old one where it is.
+`./play` passes `--app.user_root=~/.local/share/rekef/user` and `--app.cache_root=~/.local/share/rekef/cache`. Saves (`B13EBABEBABEBABE/584108DB/…`) and the profile live in `user/`, the shader cache beside it, all outside the build tree. DLC packages go in `~/.local/share/rekef/dlc` (`--rekef.dlc_root`, see [title.md](title.md)). Another launcher can run the binary with the same folders through `REX_APP_USER_ROOT`, `REX_APP_CACHE_ROOT`, `REX_REKEF_DLC_ROOT`, and `REX_TITLE_GAME_ROOT`, and run `./setup` with `REKEF_DESKTOP=0` so the app menu entry keeps pointing at this checkout. The SDK default was `out/build/linux-amd64/RelWithDebInfo/user`. On the first start, `./play` copies that folder over and leaves the old one where it is.
 
 Each day's first start writes `~/.local/share/rekef/backups/saves-YYYY-MM-DD.tar.gz` (the shader cache is left out). Old backups are kept. To restore one, quit the game and unpack it into `~/.local/share/rekef`.
 

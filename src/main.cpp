@@ -7,6 +7,7 @@
 #include <rex/path_settings.h>
 #include <rex/settings_registry.h>
 
+#include "dlc.h"
 #include "generated/default/rekef_init.h"
 #include "settings_menu.h"
 
@@ -17,6 +18,9 @@ class RekefApp : public rex::app::TitleApp {
  protected:
   // English stays the default. ~/.config/rekef/rekef.toml holds per-user overrides.
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
+    if (auto registered = settings.Register(GetRekefSettings()); !registered) {
+      return registered;
+    }
     const auto local = RekefConfigPath();
     if (local.empty()) {
       return rex::Ok();
@@ -33,6 +37,11 @@ class RekefApp : public rex::app::TitleApp {
       return rex::Ok();
     }
     return settings.Load(local, rex::SettingLayer::kFile);
+  }
+
+  rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
+    SyncDlc(title);
+    return TitleApp::OnTitleLaunch(title);
   }
 
   // Closing the game would otherwise ask Restart or Exit.

@@ -13,6 +13,8 @@ REXSDK=/path/to/rexglue-sdk-0.14.0/linux-amd64 ./setup /path/to/package
 
 The game starts as the trial. rekef has no Xbox Live license service. If you bought the full game, pick Unlock Full Game in the pause menu and answer Yes: the game saves `license_mask = 1` in `~/.config/rekef/rekef.toml` and restarts (see [settings](docs/settings.md)).
 
+DLC: put your Kingdom Pack files (the STFS packages) in `~/.local/share/rekef/dlc`. Each start installs the new ones, and a pack taken out of the folder is removed. Title updates do not work: they patch the game's code, and rekef is built from the original `default.xex`. See [title](docs/title.md).
+
 Notes are split under [docs/](docs/findings.md): [build](docs/build.md), [launch](docs/launch.md), [settings](docs/settings.md), [language](docs/language.md), [title](docs/title.md), [block files](docs/blockfiles.md), and the [menu](docs/menu.md).
 
 ## Legal

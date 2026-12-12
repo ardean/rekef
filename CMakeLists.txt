@@ -16,7 +16,7 @@ endif ()
 rexglue_project(rekef OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
-set(REKEF_HOST_SOURCES src/rekef_hooks.cpp src/settings_menu.cpp)
+set(REKEF_HOST_SOURCES src/dlc.cpp src/rekef_hooks.cpp src/settings_menu.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(rekef_common OBJECT ${REKEF_HOST_SOURCES})
